@@ -71,15 +71,16 @@ export const RobotProvider = ({ children }) => {
 
             setTelemetry(prev => {
                 // Adaptamos el formato de Python al que espera el Dashboard y el Gemelo 3D.
+                // `position` es el encoder real que reporta el robot (grados
+                // acumulados) — ya viene de Python, no se calcula acá.
                 const motors = emptyMotors();
-                MOTOR_KEYS.forEach(k => { motors[k].position = prev.motors[k]?.position ?? 0; });
 
                 (Array.isArray(data.motors) ? data.motors : []).forEach(m => {
                     const key = String(m.port ?? '').replace('out', '').toUpperCase();
                     if (!motors[key]) return;
                     motors[key] = {
                         speed: m.speed ?? 0,
-                        position: prev.motors[key]?.position ?? 0,
+                        position: m.position ?? 0,
                         connected: m.connected ?? false
                     };
                 });
@@ -105,20 +106,6 @@ export const RobotProvider = ({ children }) => {
         fetchStatus();
         const interval = setInterval(fetchStatus, POLL_MS);
         return () => { cancelled = true; clearInterval(interval); };
-    }, []);
-
-    // Integración de la posición angular (física simulada)
-    useEffect(() => {
-        const physicsInterval = setInterval(() => {
-            setTelemetry(prev => {
-                const motors = {};
-                Object.entries(prev.motors).forEach(([port, m]) => {
-                    motors[port] = { ...m, position: m.position + m.speed * 0.5 };
-                });
-                return { ...prev, motors };
-            });
-        }, POLL_MS);
-        return () => clearInterval(physicsInterval);
     }, []);
 
     // 4. ENVIAR COMANDOS: Mandar las órdenes a Python

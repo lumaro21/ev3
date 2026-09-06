@@ -1,0 +1,98 @@
+.lista-comandos {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  border-top: 1px solid var(--border);
+}
+
+.lista-comandos-titulo {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+  padding: 10px 12px 6px;
+  flex-shrink: 0;
+}
+
+.lista-comandos-filas {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0 8px;
+}
+
+.lista-comandos-vacia {
+  color: var(--text-muted);
+  font-size: 12px;
+  padding: 12px 8px;
+  line-height: 1.5;
+}
+
+.lista-comandos-fila {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 4px;
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+}
+
+.lista-comandos-fila.activa {
+  background: var(--bg-hover);
+  border-radius: 4px;
+}
+
+.lista-comandos-indice {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  width: 18px;
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.lista-comandos-tipo {
+  flex-shrink: 0;
+  width: 58px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.lista-comandos-tipo.tipo-avanzar { color: #007acc; }
+.lista-comandos-tipo.tipo-girar   { color: var(--text-secondary); }
+.lista-comandos-tipo.tipo-arco    { color: var(--warning); }
+.lista-comandos-tipo.tipo-pausa   { color: var(--text-muted); }
+
+.lista-comandos-campos {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+}
+
+.lista-comandos-borrar {
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 12px;
+  padding: 2px 6px;
+  flex-shrink: 0;
+}
+
+.lista-comandos-borrar:hover {
+  color: var(--danger);
+}
+
+.lista-comandos-agregar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px;
+  border-top: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.lista-comandos-agregar .btn {
+  flex: 1;
+  min-width: 70px;
+}

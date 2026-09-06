@@ -1,0 +1,31 @@
+.trayectoria-canvas-contenedor {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  background: var(--bg-primary);
+}
+
+.trayectoria-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.trayectoria-canvas-ayuda {
+  position: absolute;
+  left: 12px;
+  bottom: 10px;
+  font-size: 11px;
+  color: var(--text-secondary);
+  background: rgba(37, 37, 38, 0.85);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 4px 10px;
+  pointer-events: none;
+}
+
+.trayectoria-canvas-reset {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+}

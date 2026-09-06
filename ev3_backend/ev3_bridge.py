@@ -81,7 +81,7 @@ def offline_status(reason: str):
         "connected": False,
         "ip": config["ip"],
         "battery": 0.0,
-        "motors": [{"port": p, "connected": False, "speed": 0} for p in MOTOR_PORTS],
+        "motors": [{"port": p, "connected": False, "speed": 0, "position": 0} for p in MOTOR_PORTS],
         "sensors": [],
         "alerts": [reason],
     }
@@ -146,6 +146,7 @@ def get_status():
             "port": port,
             "connected": bool(m.get("connected", False)),
             "speed": int(m.get("speed", 0)),
+            "position": int(m.get("position", 0)),
         })
 
     sensors = [

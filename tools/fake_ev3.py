@@ -5,7 +5,9 @@ sobre un `ev3dev2` stubeado y un árbol sysfs falso en un directorio temporal,
 de modo que los contratos de la API son exactamente los del hardware.
 
 El lazo se cierra de verdad: un comando de motor escribe el `speed` en el sysfs
-falso y la telemetría lo devuelve en el siguiente ciclo de polling.
+falso, un hilo de fondo integra ese `speed` sobre `position` (grados de
+encoder acumulados, como haría el hardware real), y la telemetría devuelve
+ambos en el siguiente ciclo de polling.
 
     React (:1420) -> ev3_bridge (:8000) -> este simulador (:8080) -> sysfs falso
                   <-------------------- telemetría --------------------
@@ -21,6 +23,8 @@ Hardware simulado (elegido para cubrir los dos estados de cada tarjeta):
 import os
 import sys
 import tempfile
+import threading
+import time
 import types
 
 # Raíz del repo: este archivo vive en <repo>/tools/
@@ -31,8 +35,10 @@ ROOT = os.path.join(tempfile.gettempdir(), "fake_ev3_sys")
 # ver el estado "vacío" y la alerta de motor desconectado.
 MOTOR_NODES = {"outA": "motor0", "outB": "motor1", "outD": "motor2"}
 
-# rpm por cada 1% de consigna, para que la telemetría se parezca a la real
-RPM_POR_PORCIENTO = 10
+# grados/segundo por cada 1% de consigna — la misma unidad que usa el sysfs
+# real (tacho counts/seg, 1 count = 1° en el motor grande), así el integrador
+# de posición de más abajo puede sumarla directo sobre `position`.
+DPS_POR_PORCIENTO = 10
 
 
 def write(path, content):
@@ -63,7 +69,7 @@ class LargeMotor:
         self.port = port
 
     def on(self, speed):
-        set_speed_in_sysfs(self.port, int(speed) * RPM_POR_PORCIENTO)
+        set_speed_in_sysfs(self.port, int(speed) * DPS_POR_PORCIENTO)
         print("[motor {}] on({}%)".format(self.port, speed), flush=True)
 
     def off(self):
@@ -84,6 +90,7 @@ sys.modules["ev3dev2.motor"] = motor_mod
 for _port, _node in MOTOR_NODES.items():
     write("{}/tacho-motor/{}/address".format(ROOT, _node), "ev3-ports:" + _port)
     write("{}/tacho-motor/{}/speed".format(ROOT, _node), 0)
+    write("{}/tacho-motor/{}/position".format(ROOT, _node), 0)
 
 write("{}/lego-sensor/sensor0/address".format(ROOT), "ev3-ports:in1")
 write("{}/lego-sensor/sensor0/driver_name".format(ROOT), "lego-ev3-us")
@@ -92,6 +99,33 @@ write("{}/lego-sensor/sensor1/address".format(ROOT), "ev3-ports:in4")
 write("{}/lego-sensor/sensor1/driver_name".format(ROOT), "lego-ev3-touch")
 write("{}/lego-sensor/sensor1/value0".format(ROOT), 0)       # suelto
 write("{}/battery/voltage_now".format(ROOT), 7_850_000)      # microvoltios
+
+# ─── Integrador de posición ───────────────────────────────────────────────────
+# El robot real acumula `position` (grados de encoder) solo mientras el motor
+# gira, sin que nadie tenga que "sumarlo" — lo hace el hardware. Acá no hay
+# hardware, así que un hilo de fondo hace ese trabajo: cada tick, lee el
+# `speed` que `LargeMotor.on()` fue escribiendo y lo integra sobre `position`.
+# Es lo que le permite al editor de trayectorias reconstruir por odometría la
+# ruta recorrida, igual que en el ladrillo real.
+POSITION_TICK_S = 0.05
+_positions = {node: 0.0 for node in MOTOR_NODES.values()}
+
+
+def _integrar_posiciones():
+    while True:
+        time.sleep(POSITION_TICK_S)
+        for node in MOTOR_NODES.values():
+            speed_path = "{}/tacho-motor/{}/speed".format(ROOT, node)
+            try:
+                with open(speed_path) as f:
+                    speed_dps = float(f.read().strip() or 0)
+            except OSError:
+                speed_dps = 0.0
+            _positions[node] += speed_dps * POSITION_TICK_S
+            write("{}/tacho-motor/{}/position".format(ROOT, node), int(_positions[node]))
+
+
+threading.Thread(target=_integrar_posiciones, daemon=True).start()
 
 # ─── Arranque del servidor real del robot ─────────────────────────────────────
 
