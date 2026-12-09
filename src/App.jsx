@@ -4,10 +4,14 @@ import { useRobot } from "./context/RobotContext";
 import Dashboard from "./components/Dashboard";
 import Terminal from "./components/Terminal";
 import Ev3Twin from "./components/Ev3Twin";
+import TrayectoriaEditor from "./components/TrayectoriaEditor/TrayectoriaEditor";
+import Aprendizaje from "./components/Aprendizaje/Aprendizaje";
 import "./App.css";
 
 function App() {
-  const [view, setView] = useState("dashboard");
+  // Arranca en "Aprendizaje": es lo primero que ve un estudiante nuevo del
+  // laboratorio remoto, antes de tocar el robot de verdad.
+  const [view, setView] = useState("aprendizaje");
   // 2. Extraemos la telemetría de nuestro "cerebro falso"
   const { telemetry } = useRobot();
 
@@ -43,9 +47,11 @@ function App() {
         </div>
         <div className="nav-tabs">
           {[
-            { id: "dashboard", label: "Dashboard" },
-            { id: "twin",      label: "Gemelo 3D" },
-            { id: "terminal",  label: "Terminal"  },
+            { id: "aprendizaje", label: "Aprendizaje" },
+            { id: "dashboard",   label: "Dashboard" },
+            { id: "twin",        label: "Gemelo 3D" },
+            { id: "terminal",    label: "Terminal"  },
+            { id: "trayectoria", label: "Trayectoria" },
           ].map(tab => (
             <button
               key={tab.id}
@@ -63,9 +69,17 @@ function App() {
       </nav>
 
       <main className="main-content">
-        {view === "dashboard" && <Dashboard status={status} />}
-        {view === "twin"      && <Ev3Twin   status={status} />}
-        {view === "terminal"  && <Terminal  status={status} />}
+        {view === "aprendizaje" && (
+          <Aprendizaje
+            status={status}
+            onIrATerminal={() => setView("terminal")}
+            onIrATrayectoria={() => setView("trayectoria")}
+          />
+        )}
+        {view === "dashboard"   && <Dashboard         status={status} />}
+        {view === "twin"        && <Ev3Twin           status={status} />}
+        {view === "terminal"    && <Terminal          status={status} />}
+        {view === "trayectoria" && <TrayectoriaEditor />}
       </main>
     </div>
   );

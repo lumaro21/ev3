@@ -10,6 +10,8 @@ ev3dev-stretch trae Python 3.5.
 Contrato HTTP (el que consume ev3_backend/ev3_bridge.py):
 
     GET  /status        -> {connected, battery, motors[], sensors[]}
+                            cada motor: {port, connected, speed, position}
+                            (position = grados de encoder acumulados)
     POST /move          <- {motor, speed}      speed en % (-100..100)
     POST /stop          <- {motor} opcional; sin él, detiene los cuatro
     GET  /?cmd=...      interfaz heredada por query params (backend en Rust)
@@ -132,10 +134,14 @@ def read_motors():
             "port": port,
             "connected": True,
             "speed": int(_read_number("{}/speed".format(base))),
+            # Grados acumulados del encoder (cuenta desde que arrancó el motor,
+            # no se resetea sola). La usa el editor de trayectorias para
+            # reconstruir por odometría la ruta que el robot recorrió de verdad.
+            "position": int(_read_number("{}/position".format(base))),
         }
 
     return [
-        found.get(p, {"port": p, "connected": False, "speed": 0})
+        found.get(p, {"port": p, "connected": False, "speed": 0, "position": 0})
         for p in MOTOR_PORTS
     ]
 
